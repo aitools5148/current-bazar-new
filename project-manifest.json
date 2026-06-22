@@ -1,0 +1,11 @@
+{
+  "name": "Current Bazar",
+  "stack": [
+    "Next.js",
+    "React",
+    "TypeScript",
+    "Express",
+    "PostgreSQL",
+    "Redis"
+  ]
+}
