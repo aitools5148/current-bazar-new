@@ -1,11 +1,44 @@
-const express = require('express');
+import { createServer } from "http";
+import { Server } from "socket.io";
+import { app } from "./app";
+import { env } from "./config/env";
+import { prisma } from "./lib/prisma";
+import { setSocketServer } from "./lib/socket";
 
-const app = express();
+const httpServer = createServer(app);
 
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok' });
+export const io = new Server(httpServer, {
+  cors: {
+    origin: env.CLIENT_URL,
+    credentials: true,
+  },
 });
 
-app.listen(4000, () => {
-  console.log('Server running on http://localhost:4000');
+setSocketServer(io);
+
+io.on("connection", async (socket) => {
+  const userId = String(socket.handshake.auth?.userId || socket.handshake.query?.userId || "");
+
+  if (userId) {
+    socket.join(`user:${userId}`);
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true, sellerProfile: { select: { id: true } } },
+    });
+
+    if (user?.role) {
+      socket.join(`role:${user.role}`);
+    }
+
+    if (user?.sellerProfile?.id) {
+      socket.join(`seller:${user.sellerProfile.id}`);
+    }
+  }
+
+  socket.emit("connected", { message: "Connected to Current Bazar notifications" });
+});
+
+httpServer.listen(env.PORT, () => {
+  console.log(`Current Bazar API running on http://localhost:${env.PORT}`);
 });

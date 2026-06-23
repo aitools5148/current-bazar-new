@@ -1,0 +1,6 @@
+
+> backend@1.0.0 dev
+> tsx src/server.ts
+
+◇ injected env (5) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+Current Bazar API running on http://localhost:5000

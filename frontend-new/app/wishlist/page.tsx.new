@@ -1,0 +1,71 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { ProductCard } from "@/components/ProductCard";
+import { Protected } from "@/components/Protected";
+import { api, money, toast, type Product } from "@/lib/api";
+import { LoadingSpinner } from "@/components/LoadingSpinner";
+
+type WishlistItem = { id: string; product: Product };
+
+export default function WishlistPage() {
+  const [items, setItems] = useState<WishlistItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setLoading(true);
+    api
+      .get("/api/wishlist")
+      .then((response) => setItems(response.data.items || []))
+      .finally(() => setLoading(false));
+  }, []);
+
+  async function removeItem(id: string) {
+    await api.delete(`/api/wishlist/items/${id}`);
+    setItems((prev) => prev.filter((i) => i.id !== id));
+  }
+
+  async function moveToCart(id: string) {
+    const item = items.find((i) => i.id === id);
+    if (!item) return;
+    await api.post(`/api/cart/items`, { productId: item.product.id, quantity: 1 });
+    await api.delete(`/api/wishlist/items/${id}`);
+    setItems((prev) => prev.filter((i) => i.id !== id));
+    toast("Moved to cart");
+  }
+
+  return (
+    <Protected>
+      <div className="space-y-4">
+        <h1 className="text-2xl font-bold">Wishlist</h1>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {loading && (
+            <div className="col-span-full flex justify-center py-6"><LoadingSpinner className="h-10 w-10 text-slate-500" /></div>
+          )}
+
+          {!loading && items.length === 0 && (
+            <p className="col-span-full text-slate-600">Your wishlist is empty.</p>
+          )}
+
+          {!loading && items.length > 0 && (
+            items.map((item) => (
+              <article key={item.id} className="overflow-hidden rounded-md border border-slate-200 bg-white p-4 shadow-sm">
+                <img className="h-40 w-full object-cover" src={item.product.images?.[0]?.url || "https://placehold.co/400"} alt={item.product.name} />
+                <div className="mt-3 flex items-center justify-between">
+                  <div>
+                    <h3 className="font-semibold">{item.product.name}</h3>
+                    <p className="text-sm text-pink-700">{money(item.product.price)}</p>
+                  </div>
+                  <div className="flex flex-col items-end gap-2">
+                    <button className="rounded-md bg-slate-950 px-3 py-1 text-white" onClick={() => moveToCart(item.id)}>Move to cart</button>
+                    <button className="text-sm text-red-600" onClick={() => removeItem(item.id)}>Remove</button>
+                  </div>
+                </div>
+              </article>
+            ))
+          )}
+        </div>
+      </div>
+    </Protected>
+  );
+}
